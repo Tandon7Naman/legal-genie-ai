@@ -243,8 +243,13 @@ serve(async (req) => {
     const caseId = typeof body?.caseId === "string" ? body.caseId : null;
     if (!caseId) return json({ error: "caseId required" }, 400);
 
+    // Authorize through the caller's own access rules (owner or firm teammate)
+    const { data: visible } = await userClient.from("cases").select("id, user_id").eq("id", caseId).maybeSingle();
+    if (!visible) return json({ ok: false, error: "Case not found" }, 404);
+
     const serviceClient = createClient(supaUrl, supaService);
-    const result = await syncCase({ caseId, userId, serviceClient, ecourtsKey });
+    // Synced rows are attributed to the case owner so they stay with the case
+    const result = await syncCase({ caseId, userId: visible.user_id as string, serviceClient, ecourtsKey });
     return json(result, result.ok ? 200 : 400);
   } catch (e) {
     console.error("case-ecourts-sync error", e);

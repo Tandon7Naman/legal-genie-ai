@@ -240,6 +240,7 @@ export type Database = {
           ecourts_last_synced_at: string | null
           ecourts_sync_error: string | null
           ecourts_sync_status: string | null
+          firm_id: string | null
           id: string
           is_sample: boolean
           judge: string | null
@@ -263,6 +264,7 @@ export type Database = {
           ecourts_last_synced_at?: string | null
           ecourts_sync_error?: string | null
           ecourts_sync_status?: string | null
+          firm_id?: string | null
           id?: string
           is_sample?: boolean
           judge?: string | null
@@ -285,6 +287,7 @@ export type Database = {
           ecourts_last_synced_at?: string | null
           ecourts_sync_error?: string | null
           ecourts_sync_status?: string | null
+          firm_id?: string | null
           id?: string
           is_sample?: boolean
           judge?: string | null
@@ -303,6 +306,13 @@ export type Database = {
             referencedRelation: "clients"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "cases_firm_id_fkey"
+            columns: ["firm_id"]
+            isOneToOne: false
+            referencedRelation: "firms"
+            referencedColumns: ["id"]
+          },
         ]
       }
       clients: {
@@ -310,6 +320,7 @@ export type Database = {
           address: string | null
           created_at: string
           email: string | null
+          firm_id: string | null
           id: string
           is_sample: boolean
           name: string
@@ -323,6 +334,7 @@ export type Database = {
           address?: string | null
           created_at?: string
           email?: string | null
+          firm_id?: string | null
           id?: string
           is_sample?: boolean
           name: string
@@ -335,6 +347,7 @@ export type Database = {
           address?: string | null
           created_at?: string
           email?: string | null
+          firm_id?: string | null
           id?: string
           is_sample?: boolean
           name?: string
@@ -343,7 +356,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "clients_firm_id_fkey"
+            columns: ["firm_id"]
+            isOneToOne: false
+            referencedRelation: "firms"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       communication_log: {
         Row: {
@@ -533,6 +554,115 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      firm_invites: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          created_by: string
+          email: string | null
+          expires_at: string
+          firm_id: string
+          id: string
+          kind: string
+          revoked_at: string | null
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by: string
+          email?: string | null
+          expires_at: string
+          firm_id: string
+          id?: string
+          kind: string
+          revoked_at?: string | null
+          token_hash: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string | null
+          expires_at?: string
+          firm_id?: string
+          id?: string
+          kind?: string
+          revoked_at?: string | null
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "firm_invites_firm_id_fkey"
+            columns: ["firm_id"]
+            isOneToOne: false
+            referencedRelation: "firms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      firm_members: {
+        Row: {
+          created_at: string
+          firm_id: string
+          id: string
+          member_role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          firm_id: string
+          id?: string
+          member_role?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          firm_id?: string
+          id?: string
+          member_role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "firm_members_firm_id_fkey"
+            columns: ["firm_id"]
+            isOneToOne: false
+            referencedRelation: "firms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      firms: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          owner_id: string
+          seat_limit: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          owner_id: string
+          seat_limit?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id?: string
+          seat_limit?: number
+        }
+        Relationships: []
       }
       hearings: {
         Row: {
@@ -1066,7 +1196,32 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_access_case: { Args: { _case_id: string }; Returns: boolean }
+      can_access_client: { Args: { _client_id: string }; Returns: boolean }
+      can_edit_record: {
+        Args: { _firm_id: string; _owner: string }
+        Returns: boolean
+      }
+      can_view_record: {
+        Args: { _firm_id: string; _owner: string }
+        Returns: boolean
+      }
+      create_firm: { Args: { _name: string }; Returns: string }
+      create_firm_invite: {
+        Args: { _email?: string; _kind: string }
+        Returns: Json
+      }
       get_ai_usage_today: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_firm_roster: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_url: string
+          full_name: string
+          joined_at: string
+          member_role: string
+          user_id: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1074,7 +1229,22 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_firm_manager: {
+        Args: { _firm_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_firm_member: {
+        Args: { _firm_id: string; _user_id: string }
+        Returns: boolean
+      }
+      redeem_firm_invite: { Args: { _token: string }; Returns: string }
       refund_ai_query: { Args: Record<PropertyKey, never>; Returns: undefined }
+      remove_firm_member: { Args: { _user_id: string }; Returns: undefined }
+      revoke_firm_invite: { Args: { _invite_id: string }; Returns: undefined }
+      set_firm_member_role: {
+        Args: { _role: string; _user_id: string }
+        Returns: undefined
+      }
       set_initial_role: {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: undefined
