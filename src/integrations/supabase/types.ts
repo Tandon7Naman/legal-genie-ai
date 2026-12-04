@@ -514,6 +514,7 @@ export type Database = {
           file_path: string | null
           file_size: number | null
           file_type: string | null
+          firm_id: string | null
           id: string
           title: string
           updated_at: string
@@ -527,6 +528,7 @@ export type Database = {
           file_path?: string | null
           file_size?: number | null
           file_type?: string | null
+          firm_id?: string | null
           id?: string
           title: string
           updated_at?: string
@@ -539,6 +541,7 @@ export type Database = {
           file_path?: string | null
           file_size?: number | null
           file_type?: string | null
+          firm_id?: string | null
           id?: string
           title?: string
           updated_at?: string
@@ -553,6 +556,13 @@ export type Database = {
             referencedRelation: "cases"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "documents_firm_id_fkey"
+            columns: ["firm_id"]
+            isOneToOne: false
+            referencedRelation: "firms"
+            referencedColumns: ["id"]
+          },
         ]
       }
       firm_invites: {
@@ -565,9 +575,12 @@ export type Database = {
           expires_at: string
           firm_id: string
           id: string
+          invite_role: string
           kind: string
+          max_uses: number | null
           revoked_at: string | null
           token_hash: string
+          use_count: number
         }
         ComputedFields: never
         Insert: {
@@ -579,9 +592,12 @@ export type Database = {
           expires_at: string
           firm_id: string
           id?: string
+          invite_role?: string
           kind: string
+          max_uses?: number | null
           revoked_at?: string | null
           token_hash: string
+          use_count?: number
         }
         Update: {
           accepted_at?: string | null
@@ -592,9 +608,12 @@ export type Database = {
           expires_at?: string
           firm_id?: string
           id?: string
+          invite_role?: string
           kind?: string
+          max_uses?: number | null
           revoked_at?: string | null
           token_hash?: string
+          use_count?: number
         }
         Relationships: [
           {
@@ -726,6 +745,7 @@ export type Database = {
           created_at: string
           description: string | null
           due_date: string | null
+          firm_id: string | null
           id: string
           invoice_number: string | null
           is_sample: boolean
@@ -742,6 +762,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           due_date?: string | null
+          firm_id?: string | null
           id?: string
           invoice_number?: string | null
           is_sample?: boolean
@@ -757,6 +778,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           due_date?: string | null
+          firm_id?: string | null
           id?: string
           invoice_number?: string | null
           is_sample?: boolean
@@ -778,6 +800,13 @@ export type Database = {
             columns: ["client_id"]
             isOneToOne: false
             referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_firm_id_fkey"
+            columns: ["firm_id"]
+            isOneToOne: false
+            referencedRelation: "firms"
             referencedColumns: ["id"]
           },
         ]
@@ -1206,9 +1235,15 @@ export type Database = {
         Args: { _firm_id: string; _owner: string }
         Returns: boolean
       }
+      can_view_shared_file: { Args: { _path: string }; Returns: boolean }
       create_firm: { Args: { _name: string }; Returns: string }
       create_firm_invite: {
-        Args: { _email?: string; _kind: string }
+        Args: {
+          _email?: string
+          _kind: string
+          _max_uses?: number
+          _role?: string
+        }
         Returns: Json
       }
       get_ai_usage_today: { Args: Record<PropertyKey, never>; Returns: Json }
